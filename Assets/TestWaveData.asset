@@ -21,7 +21,54 @@ MonoBehaviour:
       - poolID: 101
         pathID: 1
       - poolID: 101
+        pathID: 1
+      - poolID: 101
+        pathID: 1
+      Interval: 1
+  - startTime: 7
+    isBoss: 0
+    spawnGroups:
+    - spawnObjs:
+      - poolID: 101
+        pathID: 1
+      - poolID: 101
         pathID: 2
+      Interval: 0.5
+  - startTime: 7
+    isBoss: 0
+    spawnGroups:
+    - spawnObjs:
+      - poolID: 101
+        pathID: 1
       - poolID: 101
         pathID: 3
-      Interval: 0.01
+      Interval: 0.5
+  - startTime: 14
+    isBoss: 0
+    spawnGroups:
+    - spawnObjs:
+      - poolID: 101
+        pathID: 4
+      - poolID: 101
+        pathID: 4
+      - poolID: 101
+        pathID: 4
+      Interval: 0.3
+  - startTime: 18
+    isBoss: 0
+    spawnGroups:
+    - spawnObjs:
+      - poolID: 101
+        pathID: 5
+      - poolID: 101
+        pathID: 5
+      - poolID: 101
+        pathID: 5
+      Interval: 0.3
+  - startTime: 24
+    isBoss: 1
+    spawnGroups:
+    - spawnObjs:
+      - poolID: 199
+        pathID: 99
+      Interval: 0.3

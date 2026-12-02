@@ -50,6 +50,9 @@ MonoBehaviour:
   lifeTime: 2
   time: 0
   bulletData: {fileID: 11400000, guid: 6aefae6924994364a89a9c084b5e3c56, type: 2}
+  targetLayer:
+    serializedVersion: 2
+    m_Bits: 256
 --- !u!50 &-2876396631572576345
 Rigidbody2D:
   serializedVersion: 5

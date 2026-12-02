@@ -55,7 +55,6 @@ Circle, Forward, Stop, / or \, left or right
 
     [Header("Movements")]
     public Rigidbody2D rb;
-    //public Pattern pattern;
     public float movespeed = 5;
 
     public int pathID;
@@ -63,34 +62,56 @@ Circle, Forward, Stop, / or \, left or right
     public int currentIndex = 0;
     public bool isMove = false;
 
+    [Header("Attack")]
+    public bool canAttack = true;
+    public float fireInterval = 1.2f; // 발사 간격(초)
+    public float startFireDelay = 0.5f; // 등장 후 첫 발사까지 대기 시간
+    public Transform firePoint; // 총알 생성 위치(비워두면 transform 사용)
+    public GameObject bulletPrefab; // 임시 프리팹 생성용(풀 사용 시 비워도 됨)
+    public int bulletPoolID = -1; // ObjectPoolManager 사용 시 양수 ID 지정
+    public float bulletSpeed = 8f;
+    [Tooltip("체크 시 transform.up 방향, 해제 시 종스크롤 아래 방향(Vector2.down)으로 발사")]
+    public bool useTransformUp = false;
+
     [Header("Enemy")]
     public State statePattern;
     public SpriteRenderer sprite;
-    public bool isSmall; //적 객체가 플레이어와 부딪히는 것으로 파괴되는지
+    public bool isSmall; // 적 객체가 플레이어와 부딪히는 것으로 파괴되는지
     public float CollisionDamage;
 
-    //초기 생성 무적 시간
+    // 초기 생성 무적 시간
     public bool isGod;
     public int GodTime;
 
     [Header("Animation")]
     public Animator animator;
 
+    private Coroutine attackCoroutine;
+
     private void Start()
     {
         health = MaxHealth;
         StatePattern();
-        //MovePattern(pattern, 3f);
 
         waypoints = PathGenerator.Instance.GeneratePath(pathID);
-        if (waypoints != null && waypoints.Count != 0)
+        if (waypoints != null && waypoints.Count != 0 && rb != null)
         {
             rb.transform.position = waypoints[0].position;
         }
 
-
-        //무적
+        // 무적
         StartCoroutine(GodCorutine(GodTime));
+
+        // 지속 공격 시작
+        if (canAttack)
+        {
+            attackCoroutine = StartCoroutine(AutoAttackRoutine());
+        }
+    }
+
+    private void OnDisable()
+    {
+        StopAttackRoutine();
     }
 
     private void Update()
@@ -122,36 +143,35 @@ Circle, Forward, Stop, / or \, left or right
             }
         }
     }
+
     public void TakeDamage(int dam)
     {
         if (isGod) return;
         _health -= dam;
-        StartCoroutine(HitColor());
+        if (animator != null)
+        {
+            animator.SetTrigger("Hit");
+        }
         if (health <= 0)
         {
             Die();
         }
     }
-    public void Die()
+
+    public virtual void Die()
     {
         Debug.Log($"[TK]{gameObject.name} Died");
+        if (animator != null)
+        {
+            animator.SetTrigger("Die");
+        }
+        StopAttackRoutine();
         RemoveWaypoints();
         Destroy(gameObject);
-        //ObjectPoolManager.instance.ReturnPool(enemyData.id, gameObject);
+        // ObjectPoolManager.instance.ReturnPool(enemyData.id, gameObject);
     }
 
-    IEnumerator HitColor()
-    {
-        statePattern = State.Hit;
-        StatePattern();
-        //sprite.color = Color.red;
-        yield return new WaitForSeconds(0.5f);
-        //sprite.color = Color.white;
-        statePattern = State.Move;
-        StatePattern();
-    }
-
-    //상태머신 + 애니메이션
+    // 상태머신 + 애니메이션
     public void StatePattern()
     {
         switch (statePattern)
@@ -159,17 +179,15 @@ Circle, Forward, Stop, / or \, left or right
             case State.Move:
                 isMove = true;
                 break;
-            case State.Hit:
-                animator.SetTrigger("Hit");
-                break;
         }
     }
+
     private void Move()
     {
         if (waypoints == null || waypoints.Count == 0) return;
-        if (currentIndex > waypoints.Count) return;
+        if (currentIndex >= waypoints.Count) return;
 
-        Vector2 target = waypoints[currentIndex].transform.position;
+        Vector2 target = waypoints[currentIndex].position;
         Vector2 dir = target - (Vector2)rb.position;
         float distance = dir.magnitude;
 
@@ -189,6 +207,7 @@ Circle, Forward, Stop, / or \, left or right
             rb.MovePosition(rb.position + dir.normalized * movespeed * Time.deltaTime);
         }
     }
+
     private void FixedUpdate()
     {
         if (isMove)
@@ -202,14 +221,74 @@ Circle, Forward, Stop, / or \, left or right
         if (waypoints == null || waypoints.Count == 0) return;
         foreach (var w in waypoints)
         {
-            Destroy(w.gameObject);
+            if (w != null)
+            {
+                Destroy(w.gameObject);
+            }
         }
         waypoints.Clear();
     }
 
+    private IEnumerator AutoAttackRoutine()
+    {
+        if (startFireDelay > 0f)
+        {
+            yield return new WaitForSeconds(startFireDelay);
+        }
+
+        while (canAttack && health > 0)
+        {
+            AttackPattern();
+            yield return new WaitForSeconds(Mathf.Max(0.05f, fireInterval));
+        }
+    }
+
+    private void StopAttackRoutine()
+    {
+        if (attackCoroutine != null)
+        {
+            StopCoroutine(attackCoroutine);
+            attackCoroutine = null;
+        }
+    }
+
+    private Vector2 GetFireDirection()
+    {
+        if (useTransformUp)
+        {
+            return transform.up.normalized;
+        }
+        return Vector2.down;
+    }
+
     public virtual void AttackPattern()
     {
-        
+        Vector3 spawnPos = firePoint != null ? firePoint.position : transform.position;
+        Vector2 fireDir = GetFireDirection();
+
+        GameObject bullet = null;
+
+        if (bulletPoolID >= 0 && ObjectPoolManager.instance != null)
+        {
+            bullet = ObjectPoolManager.instance.GetPool(bulletPoolID, spawnPos, Quaternion.identity);
+            bullet.GetComponent<Bullet>().GetStats(1);
+        }
+        else if (bulletPrefab != null)
+        {
+            bullet = Instantiate(bulletPrefab, spawnPos, Quaternion.identity);
+        }
+
+        if (bullet == null) return;
+
+        // 발사 방향으로 총알 회전 맞추기 (2D 위쪽 기준이면 -90도 보정)
+        float angle = Mathf.Atan2(fireDir.y, fireDir.x) * Mathf.Rad2Deg;
+        bullet.transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
+
+        // 총알에 이동 속도와 방향 적용
+        if (bullet.TryGetComponent<Rigidbody2D>(out Rigidbody2D bulletRb))
+        {
+            bulletRb.linearVelocity = fireDir * bulletSpeed; // Unity 6 기준; 하위 버전이면 bulletRb.velocity 사용
+        }
     }
 
     IEnumerator GodCorutine(int time)
@@ -217,7 +296,6 @@ Circle, Forward, Stop, / or \, left or right
         yield return new WaitForSeconds(time);
         isGod = false;
     }
-
     /*
     public void MovePattern(Pattern pattern, float moveTime = 0)
     {

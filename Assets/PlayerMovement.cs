@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,6 +15,9 @@ public class PlayerMovement : MonoBehaviour
     [Header("PlayerHealth")]
     public float MaxHealth;
     [SerializeField] private float health;
+
+
+    public TextMeshProUGUI healthGUI;
 
     //Event
     public event Action OnPlayerDied;
@@ -31,6 +35,7 @@ public class PlayerMovement : MonoBehaviour
     {
         //Initalize State
         health = MaxHealth;
+        healthGUI.text = health.ToString();
     }
 
     public void OnMove(InputAction.CallbackContext callback)
@@ -52,9 +57,11 @@ public class PlayerMovement : MonoBehaviour
     public void TakeDamage(float dam)
     {
         health -= dam;
-        
+        healthGUI.text = health.ToString();
+
         if (health <= 0)
         {
+            healthGUI.text = health.ToString();
             Debug.Log("Player Died");
             OnPlayerDied?.Invoke();
         }

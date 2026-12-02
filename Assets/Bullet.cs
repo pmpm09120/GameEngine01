@@ -1,6 +1,4 @@
-
 using UnityEngine;
-
 
 public class Bullet : MonoBehaviour
 {
@@ -8,41 +6,71 @@ public class Bullet : MonoBehaviour
     public float lifeTime = 5f;
     public float time;
     public PerfabID_Data bulletData;
+
+    [Header("Layer 판별")]
+    public LayerMask targetLayer;
+
+    private bool isReturned = false;
+
     private void OnEnable()
     {
         time = lifeTime;
+        isReturned = false;
     }
+
     public void GetStats(int dam)
     {
         Damage = dam;
     }
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (!collision.gameObject.CompareTag("Enemy"))
+        if (isReturned) return;
+
+        // 지정된 레이어가 아니면 무시
+        if ((targetLayer.value & (1 << collision.gameObject.layer)) == 0)
         {
             return;
         }
+
         if (collision.TryGetComponent(out Enemy enemy))
         {
             enemy.TakeDamage(Damage);
         }
+        else if (collision.TryGetComponent(out PlayerMovement player))
+        {
+            player.TakeDamage(Damage);
+        }
+
         ReturnBullet();
     }
 
     private void ReturnBullet()
     {
-        ObjectPoolManager.instance.ReturnPool(bulletData.id, gameObject); 
+        if (isReturned) return;
+        isReturned = true;
+
+        if (ObjectPoolManager.instance != null && bulletData != null)
+        {
+            ObjectPoolManager.instance.ReturnPool(bulletData.id, gameObject);
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
     }
 
     private void Update()
     {
-        if (time >= 0)
+        if (isReturned) return;
+
+        if (time > 0f)
         {
             time -= Time.deltaTime;
-        }
-        else if (time <= 0)
-        {
-            ReturnBullet();
+            if (time <= 0f)
+            {
+                ReturnBullet();
+            }
         }
     }
 }

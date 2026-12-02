@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 public class PlayerAttack : MonoBehaviour
 {
     public PlayerInput playerInput;
+    public WaveSystem waveSystem;
 
     [Header("AttackSettings")]
     public PerfabID_Data bulletData;
@@ -20,12 +21,18 @@ public class PlayerAttack : MonoBehaviour
     {
         //Data Reset
         currenttime = cooltime;
+
+        waveSystem.OnUpgrade += UpgradePlayer;
+    }
+    private void OnDisable()
+    {
+        waveSystem.OnUpgrade -= UpgradePlayer;
     }
     public void OnAttack(InputAction.CallbackContext callback)
     {
         if (callback.performed)
         {
-            Fire();
+            //Fire();
         }
     }
 
@@ -34,7 +41,7 @@ public class PlayerAttack : MonoBehaviour
     {
         if (!canFire)
         {
-            Debug.Log($"[PlayerAttack] 발사 지연시간 {currenttime}초");
+            //Debug.Log($"[PlayerAttack] 발사 지연시간 {currenttime}초");
             return;
         }
 
@@ -72,11 +79,19 @@ public class PlayerAttack : MonoBehaviour
         if (currenttime <= 0)
         {
             canFire = true;
-            //Fire();
+            Fire();
         }
         else if (currenttime >= 0)
         {
             currenttime -= Time.deltaTime;
         }
+    }
+
+    public void UpgradePlayer()
+    {
+        Debug.Log("***PLAYER UPGRADE***");
+        fireCount = 3;
+        cooltime = 0.45f;
+        BulletDamage = 5;
     }
 }

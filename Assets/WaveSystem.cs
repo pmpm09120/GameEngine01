@@ -1,6 +1,8 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
+using UnityEngine.UI;
+using System;
 public class WaveSystem : MonoBehaviour
 {
     [Header("Wave")]
@@ -9,6 +11,8 @@ public class WaveSystem : MonoBehaviour
     public int currentWave = -1; //currentWave == waveData => List<SpawnTimeScript> Index
     public float currentTime;
     //public float startGameTime; //or 게임 시작전 런타임 시간 0
+
+    public event Action OnUpgrade;
 
     private void Awake()
     {
@@ -55,8 +59,13 @@ public class WaveSystem : MonoBehaviour
         }
 
         //현재 웨이브 스폰 시작 시간과 현재 시간사이가 0.01초 라면 스폰 시작
-        if (Mathf.Abs(waveData.TimeScripts[currentWave].startTime - currentTime) <= 0.001f)
+        if (Mathf.Abs(waveData.TimeScripts[currentWave].startTime - currentTime) <= 0.01f)
         {
+            if (currentWave >= 3)
+            {
+                OnUpgrade?.Invoke(); //Player Upgrade
+            }
+
             if (waveData.TimeScripts[currentWave].isBoss)
             {
                 Debug.Log($"[WaveSystem] 보스 출현 웨이브");
